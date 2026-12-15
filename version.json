@@ -1,0 +1,19 @@
+{
+  "app": "ButterOS",
+  "v": "7.79",
+  "file": "ButterOS.html",
+  "size": 2748117,
+  "sha256": "667cdf9180e8fe546ef31c0d67f47bbd48bf5a56271c6602a9bc8ca8a1e27698",
+  "title": "The ButterOS Installer",
+  "notes": [
+    "New: the ButterOS Installer. It’s one small file you open instead of ButterOS.html. The first time, it downloads ButterOS from the owner’s GitHub and saves it in your browser. After that it opens ButterOS right away.",
+    "Updates install by themselves: new versions download in the background, and a pop-up asks you to restart. You never download ButterOS.html again. Your data stays the same.",
+    "Every update has to be signed with the owner’s key, and the file has to match exactly, so a changed or fake version is never installed.",
+    "Update log: see what’s installed, check for updates, go back to the version before, or open the installer menu (reinstall, or install from a file).",
+    "If an owner requires a newer version, people using the installer can install it right from the lock screen.",
+    "Owners: Update log → Installer & updates. Type your GitHub username and repository once, download the installer to share, test the link, and sign a version yourself if you need to.",
+    "If ButterOS doesn’t finish starting twice in a row, the installer offers to try again, go back a version, or reinstall."
+  ],
+  "at": "2026-12-15T16:30:07.410Z",
+  "sig": "Jtb0zfQgHiIzT_HXwaXPF_GV3QzLnhc7do3jnA4qNUtiKA7MxyhefKOM6spLxhRy1L_xIghSQCdqAkRC5xdlgw"
+}
