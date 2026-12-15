@@ -7,3 +7,7 @@ Releases for the **ButterOS Installer**.
 - **version.json**: tells installers which version is newest. It's signed with the owner's key, and the installer only installs a ButterOS.html that matches it exactly.
 
 To publish an update, replace `ButterOS.html` and `version.json` together, using the files exactly as they were made.
+
+## Betas
+
+`beta/` holds dev builds that aren't announced yet. They're encrypted (`ButterOS.html.enc`), so only owners and people an owner gives beta access to (Control Center → Betas) can open them, through the installer. When a beta is ready for everyone, it's published as the normal `ButterOS.html` + `version.json`.

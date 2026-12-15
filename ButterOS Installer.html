@@ -4,57 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ButterOS</title>
-<style>
-  html, body { margin:0; height:100%; background:#08090d; color:#eef0f6; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { display:grid; place-items:center; background:radial-gradient(ellipse at 50% 35%, rgba(255,209,102,.08), transparent 60%), #08090d; }
-  #bi { width:min(460px, 92vw); padding:28px 28px 22px; border-radius:22px; background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08), 0 30px 80px -30px #000; }
-  #bi[hidden] { display:none; }
-  .bi-logo { font:900 38px/1 system-ui, sans-serif; letter-spacing:-.04em; margin:0 0 4px; }
-  .bi-logo .b { color:#ff4d5a; } .bi-logo .o { color:#22c55e; }
-  .bi-sub { color:#9aa3b5; font-size:13px; margin:0 0 18px; letter-spacing:.06em; text-transform:uppercase; font-weight:700; }
-  #bi-msg { margin:0 0 12px; min-height:22px; }
-  .bi-bar { height:8px; border-radius:99px; background:rgba(255,255,255,.08); overflow:hidden; margin:0 0 16px; }
-  .bi-bar i { display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg, #ff4d5a, #ffd166, #22c55e); transition:width .25s; }
-  .bi-bar.idle { visibility:hidden; }
-  #bi-btns { display:flex; flex-wrap:wrap; gap:8px; }
-  .bi-btn { font:600 14px/1 inherit; color:#eef0f6; background:rgba(255,255,255,.08); border:0; border-radius:12px; padding:11px 14px; cursor:pointer; }
-  .bi-btn:hover { background:rgba(255,255,255,.14); }
-  .bi-btn.main { background:#ff4d5a; color:#fff; } .bi-btn.main:hover { background:#ff6570; }
-  .bi-btn:disabled { opacity:.5; cursor:default; }
-  .bi-fine { color:#7c8597; font-size:12px; margin:16px 0 0; word-break:break-word; }
-  .bi-bad { color:#fca5a5; } .bi-good { color:#86efac; }
-</style>
+<style>html,body{margin:0;height:100%;background:#08090d}</style>
 </head>
 <body>
-<div id="bi" hidden>
-  <div class="bi-logo"><span class="b">Butter</span><span class="o">OS</span></div>
-  <div class="bi-sub" id="bi-sub">Installer</div>
-  <p id="bi-msg"></p>
-  <div class="bi-bar idle" id="bi-barw"><i id="bi-bar"></i></div>
-  <div id="bi-btns"></div>
-  <p class="bi-fine" id="bi-fine"></p>
-</div>
 <script>
 /* =====================================================================
    ButterOS Installer
    Open this file instead of ButterOS.html. The first time, it downloads ButterOS from the owner's GitHub
    and saves it in this browser. After that it starts ButterOS right away, and ButterOS checks for updates.
    Every update must be signed with the owner's key, so a changed or fake file is never installed.
+   Betas (dev builds) are encrypted: only owners and people an owner gives access to can open them.
    Your ButterOS data stays the same (it's saved by the browser, not in this file).
    ===================================================================== */
 (function(){
 'use strict';
 var SRC = {"user":"Butter464","repo":"ButterOS","branch":"main"};
 var PUB = {"x":"FPXV_DYJH8mJB_Eh0_aZdd8z1rLAE4El2vvumWKYQ2k","y":"uCAc7iAbVJVXQnq6WmEw9Zth8AgfFpxPhX_c1OsbnHY"};
-var LVER = '1';
-var DBN = 'butteros-app', ST = 'app';
-var FLAG = 'bosLaunch.booting';
+var BKC = {"iv":"FqPDlrjJv1bCvBfn","ct":"UUO7UZui94EQZS8_ZNLiV-nFd8xj45mh7gxbGVwiCqU"};
+var LVER = 2;
 
+function core(SRC, PUB, BKC, LVER, BOOT){
+/*CORE-START*/
+'use strict';
+var DBN = 'butteros-app', ST = 'app';
+var FLAG = 'bosLaunch.booting', CH = 'bosLaunch.channel', BK = 'bosLaunch.betaKey', ASK = 'bosLaunch.askChannel';
+function ls(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){ return null; } }
 function base(){
   if (!SRC) return '';
   if (SRC.base) return String(SRC.base).replace(/\/?$/, '/');
   return 'https://raw.githubusercontent.com/' + encodeURIComponent(SRC.user) + '/' + encodeURIComponent(SRC.repo) + '/' + encodeURIComponent(SRC.branch || 'main') + '/';
 }
+function chBase(ch){ return base() + (ch === 'beta' ? 'beta/' : ''); }
 function verCmp(a, b){ a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++){ var x = a[i] || 0, y = b[i] || 0; if (x !== y) return x > y ? 1 : -1; } return 0; }
 
 /* ---------- storage (IndexedDB) ---------- */
@@ -72,59 +52,128 @@ function tx(mode, fn){ return db().then(function(d){ return new Promise(function
 function get(k){ return tx('readonly', function(s){ return s.get(k); }); }
 function put(k, v){ return tx('readwrite', function(s){ return s.put(v, k); }); }
 function del(k){ return tx('readwrite', function(s){ return s.delete(k); }); }
-function meta(r){ return r ? { v:r.v, at:r.at, title:r.title || '', notes:r.notes || [], local:!!r.local, size:r.size || (r.html ? r.html.length : 0) } : null; }
+function meta(r){ return r ? { v:r.v, ch:r.ch || 'stable', at:r.at, title:r.title || '', notes:r.notes || [], local:!!r.local, size:r.size || (r.html ? r.html.length : 0) } : null; }
+
+/* ---------- bytes ---------- */
+function unb64(s){ s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+function b64(u8){ var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }
+
+/* ---------- beta access ---------- */
+function betaGet(){ try { var b = JSON.parse(ls(BK) || 'null'); return b && b.k ? b : null; } catch(e){ return null; } }
+function hasBeta(){ return !!betaGet(); }
+function channel(){ return hasBeta() && ls(CH) === 'beta' ? 'beta' : 'stable'; }
+function aes(k64){ return crypto.subtle.importKey('raw', unb64(k64), 'AES-GCM', false, ['decrypt']); }
+function kcOk(k64){
+  if (!BKC || !k64) return Promise.resolve(false);
+  return aes(k64).then(function(k){ return crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(BKC.iv) }, k, unb64(BKC.ct)); })
+    .then(function(p){ return new TextDecoder().decode(p) === 'butteros-beta-ok'; }).catch(function(){ return false; });
+}
+function setBetaKey(k64, via){ return kcOk(k64).then(function(ok){ if (ok) ls(BK, JSON.stringify({ k:k64, via:via || '', at:Date.now() })); return ok; }); }
+function betaFromPassword(pw){
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits'])
+    .then(function(k){ return crypto.subtle.deriveBits({ name:'PBKDF2', salt:new TextEncoder().encode('butteros-beta-1'), iterations:150000, hash:'SHA-256' }, k, 256); })
+    .then(function(bits){ return setBetaKey(b64(new Uint8Array(bits)), 'owner'); });
+}
 
 /* ---------- checking a release ---------- */
-function b64u(s){ s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
-function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }
-function manOk(m){ return m && m.app === 'ButterOS' && /^\d+(\.\d+){0,3}$/.test(m.v) && /^[\w .()-]+\.html?$/.test(m.file || '') && m.size > 1000 && /^[0-9a-f]{64}$/.test(m.sha256 || '') && typeof m.sig === 'string'; }
-function verify(m){
-  if (!PUB || !manOk(m)) return Promise.resolve(false);
-  var msg = new TextEncoder().encode('ButterOS|' + m.v + '|' + m.file + '|' + m.size + '|' + m.sha256);
+function manOk(m, ch){ return m && m.app === 'ButterOS' && (ch === 'beta' ? m.channel === 'beta' && typeof m.iv === 'string' && m.encSize > 1000 : !m.channel || m.channel === 'stable') && /^\d+(\.\d+){0,3}$/.test(m.v) && /^[\w .()-]+\.(html?|enc)$/.test(m.file || '') && m.size > 1000 && /^[0-9a-f]{64}$/.test(m.sha256 || '') && typeof m.sig === 'string'; }
+function verify(m, ch){
+  if (!PUB || !manOk(m, ch)) return Promise.resolve(false);
+  var msg = new TextEncoder().encode('ButterOS|' + (ch === 'beta' ? 'beta|' : '') + m.v + '|' + m.file + '|' + m.size + '|' + m.sha256);
   return crypto.subtle.importKey('jwk', { kty:'EC', crv:'P-256', x:PUB.x, y:PUB.y, ext:true }, { name:'ECDSA', namedCurve:'P-256' }, false, ['verify'])
-    .then(function(k){ return crypto.subtle.verify({ name:'ECDSA', hash:'SHA-256' }, k, b64u(m.sig), msg); }).catch(function(){ return false; });
+    .then(function(k){ return crypto.subtle.verify({ name:'ECDSA', hash:'SHA-256' }, k, unb64(m.sig), msg); }).catch(function(){ return false; });
 }
 function fail(code, msg){ var e = new Error(msg); e.code = code; return e; }
-function manifest(){
+function manifest(ch){
   if (!SRC) return Promise.reject(fail('nosrc', 'This installer doesn’t know where ButterOS is online.'));
-  return fetch(base() + 'version.json?t=' + Date.now(), { cache:'no-store' })
+  return fetch(chBase(ch) + 'version.json?t=' + Date.now(), { cache:'no-store' })
     .catch(function(){ throw fail('net', 'Couldn’t reach GitHub. This network may block it, or you’re offline.'); })
-    .then(function(r){ if (!r.ok) throw fail('http', r.status === 404 ? 'There’s no ButterOS release on GitHub yet.' : 'GitHub answered with an error (' + r.status + ').'); return r.json().catch(function(){ throw fail('bad', 'The release info on GitHub isn’t readable.'); }); })
-    .then(function(m){ return verify(m).then(function(ok){ if (!ok) throw fail('sig', 'The release on GitHub isn’t signed by the ButterOS owner, so it wasn’t installed.'); return m; }); });
+    .then(function(r){ if (!r.ok) throw fail(r.status === 404 ? 'none' : 'http', r.status === 404 ? (ch === 'beta' ? 'There’s no beta right now.' : 'There’s no ButterOS release on GitHub yet.') : 'GitHub answered with an error (' + r.status + ').'); return r.json().catch(function(){ throw fail('bad', 'The release info on GitHub isn’t readable.'); }); })
+    .then(function(m){ return verify(m, ch).then(function(ok){ if (!ok) throw fail('sig', 'The ' + (ch === 'beta' ? 'beta' : 'release') + ' on GitHub isn’t signed by the ButterOS owner, so it wasn’t installed.'); return m; }); });
 }
-function download(m, prog){
-  return fetch(base() + encodeURIComponent(m.file) + '?v=' + encodeURIComponent(m.v) + '-' + m.sha256.slice(0, 10), { cache:'no-store' })
-    .catch(function(){ throw fail('net', 'Couldn’t download ButterOS ' + m.v + '. The connection dropped.'); })
+function fetchBytes(url, total, prog){
+  return fetch(url, { cache:'no-store' })
+    .catch(function(){ throw fail('net', 'The download stopped. Check the connection and try again.'); })
     .then(function(r){
       if (!r.ok) throw fail('http', 'GitHub answered with an error (' + r.status + ').');
       if (!r.body || !r.body.getReader) return r.arrayBuffer();
       var rd = r.body.getReader(), parts = [], got = 0;
-      function pump(){ return rd.read().then(function(x){ if (x.done){ var all = new Uint8Array(got), o = 0; parts.forEach(function(p){ all.set(p, o); o += p.length; }); return all.buffer; } parts.push(x.value); got += x.value.length; if (prog) prog(Math.min(1, got / m.size)); return pump(); }); }
+      function pump(){ return rd.read().then(function(x){ if (x.done){ var all = new Uint8Array(got), o = 0; parts.forEach(function(p){ all.set(p, o); o += p.length; }); return all.buffer; } parts.push(x.value); got += x.value.length; if (prog) prog(Math.min(1, got / total)); return pump(); }); }
       return pump();
-    })
-    .then(function(buf){
-      if (buf.byteLength !== m.size) throw fail('hash', 'The download didn’t match the release (GitHub may still be updating). Try again in a few minutes.');
-      return crypto.subtle.digest('SHA-256', buf).then(function(h){
-        if (hex(h) !== m.sha256) throw fail('hash', 'The download didn’t match the signed release, so it wasn’t installed. GitHub may still be updating. Try again in a few minutes.');
-        return { v:m.v, html:new TextDecoder().decode(buf), sha256:m.sha256, size:m.size, title:String(m.title || '').slice(0, 120), notes:(Array.isArray(m.notes) ? m.notes : []).slice(0, 8).map(function(x){ return String(x).slice(0, 240); }), at:Date.now() };
-      });
     });
 }
+function download(m, ch, prog){
+  var url = chBase(ch) + encodeURIComponent(m.file) + '?v=' + encodeURIComponent(m.v) + '-' + m.sha256.slice(0, 10);
+  return fetchBytes(url, ch === 'beta' ? m.encSize : m.size, prog).then(function(buf){
+    if (ch !== 'beta') return buf;
+    if (buf.byteLength !== m.encSize) throw fail('hash', 'The beta download didn’t match (GitHub may still be updating). Try again in a few minutes.');
+    var b = betaGet(); if (!b) throw fail('nokey', 'You don’t have beta access.');
+    return aes(b.k).then(function(k){ return crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(m.iv) }, k, buf); })
+      .catch(function(){ throw fail('key', 'This beta can’t be opened with your beta access. Ask an owner to give it to you again.'); });
+  }).then(function(buf){
+    if (buf.byteLength !== m.size) throw fail('hash', 'The download didn’t match the release (GitHub may still be updating). Try again in a few minutes.');
+    return crypto.subtle.digest('SHA-256', buf).then(function(h){
+      if (hex(h) !== m.sha256) throw fail('hash', 'The download didn’t match the signed release, so it wasn’t installed. GitHub may still be updating. Try again in a few minutes.');
+      return { v:m.v, ch:ch, html:new TextDecoder().decode(buf), sha256:m.sha256, size:m.size, title:String(m.title || '').slice(0, 120), notes:(Array.isArray(m.notes) ? m.notes : []).slice(0, 8).map(function(x){ return String(x).slice(0, 240); }), at:Date.now() };
+    });
+  });
+}
 
-/* ---------- the API ButterOS uses (ButterOS 7.79 and newer) ---------- */
-var checking = null, state = { cur:null, prev:null, next:null, last:null, err:'' };
+/* ---------- what's installed ---------- */
+var state = { cur:null, prev:null, next:null, bcur:null, bnext:null, last:null, err:'', running:null };
+function newer(a, b){ return !!a && (!b || verCmp(a.v, b.v) > 0); }
+/* which copy starts: the beta when you're on betas and it's newer than the normal version */
+function pick(cur, bcur){ return channel() === 'beta' && bcur && newer(bcur, cur) ? bcur : cur || null; }
+function promote(){
+  var p = Promise.resolve();
+  if (state.next && state.next.html && newer(state.next, state.cur)){
+    var n = state.next;
+    p = p.then(function(){ return state.cur ? put('prev', state.cur) : null; }).then(function(){ return put('cur', n); }).then(function(){ return del('next'); })
+      .then(function(){ state.prev = state.cur || state.prev; state.cur = n; state.next = null; });
+  } else if (state.next){ p = p.then(function(){ state.next = null; return del('next'); }); }
+  if (state.bnext && state.bnext.html && newer(state.bnext, state.bcur)){
+    var bn = state.bnext;
+    p = p.then(function(){ return put('bcur', bn); }).then(function(){ return del('bnext'); }).then(function(){ state.bcur = bn; state.bnext = null; });
+  } else if (state.bnext){ p = p.then(function(){ state.bnext = null; return del('bnext'); }); }
+  return p;
+}
+
+/* ---------- the API ButterOS uses ---------- */
+var checking = null;
 var API = {
   version:LVER,
   source: function(){ return SRC ? { user:SRC.user || '', repo:SRC.repo || '', branch:SRC.branch || 'main', url:base() } : null; },
-  installed: function(){ return { cur:meta(state.cur), prev:meta(state.prev), next:meta(state.next), last:state.last, err:state.err }; },
-  booted: function(){ try { localStorage.removeItem(FLAG); } catch(e){} },
+  installed: function(){ return { cur:meta(state.cur), prev:meta(state.prev), next:meta(state.next), bcur:meta(state.bcur), bnext:meta(state.bnext), last:state.last, err:state.err, channel:channel(), beta:hasBeta(), betaVia:(betaGet() || {}).via || '', running:state.running }; },
+  booted: function(){ ls(FLAG, null); },
+  channel: channel,
+  setChannel: function(ch){ ls(CH, ch === 'beta' ? 'beta' : 'stable'); return channel(); },
+  askAtStart: function(v){ if (v !== undefined) ls(ASK, v ? '1' : '0'); return ls(ASK) !== '0'; },
+  betaAccess: function(){ var b = betaGet(); return { has:!!b, via:b ? b.via || '' : '' }; },
+  setBetaKey: setBetaKey,
+  betaFromPassword: betaFromPassword,
+  clearBeta: function(){ ls(BK, null); ls(CH, 'stable'); return del('bnext').then(function(){ return del('bcur'); }).then(function(){ state.bcur = null; state.bnext = null; }); },
+  updateCore: function(lver, js){ if (!(lver > LVER) || typeof js !== 'string') return Promise.resolve(false); return put('core', { lver:lver, js:js, at:Date.now() }).then(function(){ return true; }); },
+  /* after a restart: what would start, compared with what's running now */
+  willStart: function(){ var c = newer(state.next, state.cur) ? state.next : state.cur, b = newer(state.bnext, state.bcur) ? state.bnext : state.bcur; return meta(pick(c, b)); },
   check: function(prog){
     if (checking) return checking;
-    checking = manifest().then(function(m){
-      state.last = Date.now(); state.err = '';
-      if (state.cur && verCmp(m.v, state.cur.v) <= 0) return { status:'current', v:state.cur.v };
-      if (state.next && state.next.v === m.v) return { status:'ready', v:m.v, title:state.next.title, notes:state.next.notes };
-      return download(m, prog).then(function(rec){ return put('next', rec).then(function(){ state.next = rec; return { status:'ready', v:rec.v, title:rec.title, notes:rec.notes }; }); });
+    var notes = [];
+    checking = manifest('stable').then(function(m){
+      if (newer(m, state.cur) && !(state.next && state.next.v === m.v))
+        return download(m, 'stable', prog).then(function(rec){ return put('next', rec).then(function(){ state.next = rec; }); });
+    }).then(function(){
+      if (!hasBeta()) return;
+      return manifest('beta').then(function(m){
+        var top = newer(state.bcur, state.cur) ? state.bcur : state.cur;
+        if (newer(m, top) && !(state.bnext && state.bnext.v === m.v))
+          return download(m, 'beta', prog).then(function(rec){ return put('bnext', rec).then(function(){ state.bnext = rec; }); });
+      }).catch(function(e){ if (e.code !== 'none') notes.push(e.message); });
+    }).then(function(){
+      state.last = Date.now(); state.err = notes[0] || '';
+      var w = API.willStart(), r = state.running;
+      if (w && r && (w.v !== r.v || w.ch !== r.ch)) return { status:'ready', v:w.v, channel:w.ch, title:w.title, notes:w.notes };
+      return { status:'current', v:r ? r.v : '', channel:r ? r.ch : 'stable', note:state.err };
     }).catch(function(e){ state.last = Date.now(); state.err = e.message; return { status:'error', code:e.code || 'err', msg:e.message }; })
       .then(function(r){ checking = null; return r; });
     return checking;
@@ -133,36 +182,65 @@ var API = {
   rollback: function(){
     if (!state.prev) return Promise.resolve(false);
     var a = state.cur, b = state.prev;
-    return put('cur', b).then(function(){ return a ? put('prev', a) : null; }).then(function(){ return del('next'); }).then(function(){ try { localStorage.removeItem(FLAG); } catch(e){} location.reload(); return true; });
+    ls(CH, 'stable');
+    return put('cur', b).then(function(){ return a ? put('prev', a) : null; }).then(function(){ return del('next'); }).then(function(){ ls(FLAG, null); location.reload(); return true; });
   },
   menu: function(){ try { sessionStorage.setItem('bosLaunchMenu', '1'); } catch(e){} location.reload(); }
 };
 
 /* ---------- the installer's own screens ---------- */
-var $ = function(id){ return document.getElementById(id); };
-function ui(msg, cls){ $('bi').hidden = false; var m = $('bi-msg'); m.textContent = msg; m.className = cls || ''; }
-function bar(p){ var w = $('bi-barw'); if (p == null){ w.classList.add('idle'); return; } w.classList.remove('idle'); $('bi-bar').style.width = Math.round(p * 100) + '%'; }
-function btns(list){ var b = $('bi-btns'); b.innerHTML = ''; list.forEach(function(x){ var e = document.createElement('button'); e.className = 'bi-btn' + (x.main ? ' main' : ''); e.textContent = x.t; e.onclick = x.fn; b.appendChild(e); }); }
-function fine(t){ $('bi-fine').textContent = t || ''; }
+var CSS = 'body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,rgba(255,209,102,.08),transparent 60%),#08090d;color:#eef0f6;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
+  + '#bi{width:min(480px,92vw);padding:28px 28px 22px;border-radius:22px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 30px 80px -30px #000}'
+  + '.bi-logo{font:900 38px/1 system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 4px}.bi-logo .b{color:#ff4d5a}.bi-logo .o{color:#22c55e}'
+  + '.bi-sub{color:#9aa3b5;font-size:13px;margin:0 0 18px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}'
+  + '#bi-msg{margin:0 0 12px;min-height:22px}.bi-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:0 0 16px}'
+  + '.bi-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff4d5a,#ffd166,#22c55e);transition:width .25s}.bi-bar.idle{display:none}'
+  + '.bi-btns{display:flex;flex-wrap:wrap;gap:8px}.bi-btn{font:600 14px/1.2 inherit;color:#eef0f6;background:rgba(255,255,255,.08);border:0;border-radius:12px;padding:11px 14px;cursor:pointer}'
+  + '.bi-btn:hover{background:rgba(255,255,255,.14)}.bi-btn.main{background:#ff4d5a;color:#fff}.bi-btn.main:hover{background:#ff6570}'
+  + '.bi-fine{color:#7c8597;font-size:12px;margin:16px 0 0;word-break:break-word}.bi-bad{color:#fca5a5}.bi-good{color:#86efac}'
+  + '.bi-sec{margin:18px 0 0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.08)}.bi-sec b{display:block;margin:0 0 8px}'
+  + '.bi-in{width:100%;box-sizing:border-box;font:inherit;color:#eef0f6;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 12px;margin:0 0 8px}'
+  + '.bi-pick{display:grid;gap:10px;margin:4px 0 10px}.bi-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}'
+  + '.bi-opt:hover{background:rgba(255,255,255,.09)}.bi-opt.on{box-shadow:inset 0 0 0 2px #ffd166;background:rgba(255,209,102,.08)}.bi-opt .e{font-size:26px}.bi-opt b{display:block;font-size:15px}.bi-opt span{color:#9aa3b5;font-size:12.5px}'
+  + '.bi-chk{display:flex;gap:8px;align-items:center;color:#9aa3b5;font-size:13px;cursor:pointer}';
+var el = {};
+function shell(sub){
+  if (!el.root){
+    document.body.innerHTML = '';
+    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    var root = document.createElement('div'); root.id = 'bi';
+    root.innerHTML = '<div class="bi-logo"><span class="b">Butter</span><span class="o">OS</span></div><div class="bi-sub"></div><p id="bi-msg"></p><div class="bi-bar idle"><i></i></div><div class="bi-body"></div><div class="bi-btns"></div><p class="bi-fine"></p>';
+    document.body.appendChild(root);
+    el = { root:root, sub:root.querySelector('.bi-sub'), msg:root.querySelector('#bi-msg'), barw:root.querySelector('.bi-bar'), bar:root.querySelector('.bi-bar i'), body:root.querySelector('.bi-body'), btns:root.querySelector('.bi-btns'), fine:root.querySelector('.bi-fine') };
+  }
+  el.sub.textContent = sub || 'Installer';
+  el.body.innerHTML = '';
+}
+function ui(msg, cls){ if (!el.root) shell(); el.msg.textContent = msg; el.msg.className = cls || ''; }
+function bar(p){ if (p == null){ el.barw.classList.add('idle'); return; } el.barw.classList.remove('idle'); el.bar.style.width = Math.round(p * 100) + '%'; }
+function mk(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function btns(list, into){ var b = into || el.btns; b.innerHTML = ''; list.forEach(function(x){ var e = mk('button', 'bi-btn' + (x.main ? ' main' : ''), x.t); e.onclick = x.fn; b.appendChild(e); }); return b; }
+function fine(t){ el.fine.textContent = t || ''; }
 function srcLine(){ return SRC ? 'Gets ButterOS from github.com/' + (SRC.user || '?') + '/' + (SRC.repo || '?') + '. Only releases signed by the ButterOS owner are installed.' : ''; }
 
 function boot(rec){
-  var prev = null; try { prev = JSON.parse(localStorage.getItem(FLAG) || 'null'); } catch(e){}
-  try { localStorage.setItem(FLAG, JSON.stringify({ v:rec.v, at:Date.now(), n:(prev && prev.v === rec.v ? (prev.n || 0) + 1 : 1) })); } catch(e){}
+  var prev = null; try { prev = JSON.parse(ls(FLAG) || 'null'); } catch(e){}
+  ls(FLAG, JSON.stringify({ v:rec.v, ch:rec.ch || 'stable', at:Date.now(), n:(prev && prev.v === rec.v ? (prev.n || 0) + 1 : 1) }));
+  state.running = { v:rec.v, ch:rec.ch || 'stable' };
   window.__BOS_LAUNCHER = API;
   var html = rec.html;
   document.open(); document.write(html); document.close();
 }
 function install(){
-  ui('Getting the newest ButterOS…'); bar(0); btns([]); fine(srcLine());
-  manifest().then(function(m){
+  shell('Installer'); ui('Getting the newest ButterOS…'); bar(0); btns([]); fine(srcLine());
+  manifest('stable').then(function(m){
     ui('Downloading ButterOS ' + m.v + '…');
-    return download(m, function(p){ bar(p); });
+    return download(m, 'stable', function(p){ bar(p); });
   }).then(function(rec){
     return (state.cur ? put('prev', state.cur) : Promise.resolve()).then(function(){ return put('cur', rec); }).then(function(){ return del('next'); }).then(function(){
       state.prev = state.cur || state.prev; state.cur = rec; state.next = null;
       bar(1); ui('ButterOS ' + rec.v + ' is installed. Starting…', 'bi-good');
-      setTimeout(function(){ boot(rec); }, 700);
+      setTimeout(function(){ start(true); }, 700);
     });
   }).catch(function(e){
     bar(null); ui(e.message, 'bi-bad');
@@ -177,7 +255,8 @@ function fromFile(){
     f.text().then(function(html){
       var m = /const BOS_VERSION = '([\d.]+)'/.exec(html);
       if (!m || html.indexOf('ButterOS') < 0){ ui('That file isn’t ButterOS.', 'bi-bad'); return; }
-      var rec = { v:m[1], html:html, size:html.length, title:'Installed from a file', notes:[], at:Date.now(), local:true };
+      var rec = { v:m[1], ch:'stable', html:html, size:html.length, title:'Installed from a file', notes:[], at:Date.now(), local:true };
+      ls(CH, 'stable');
       return (state.cur ? put('prev', state.cur) : Promise.resolve()).then(function(){ return put('cur', rec); }).then(function(){ return del('next'); }).then(function(){
         state.prev = state.cur || state.prev; state.cur = rec; state.next = null;
         ui('ButterOS ' + rec.v + ' is installed from your file. Starting…', 'bi-good');
@@ -187,54 +266,123 @@ function fromFile(){
   };
   inp.click();
 }
+/* betas: pick which one opens (only people with beta access, only when the beta is newer) */
+function chooser(){
+  var c = state.cur, b = state.bcur, want = channel();
+  shell('Which version?'); ui('You have beta access. Pick which ButterOS to open.'); bar(null); fine('');
+  var list = mk('div', 'bi-pick'), left = 5, t = null;
+  function opt(rec, ch, e, title, sub){
+    var o = mk('button', 'bi-opt' + (want === ch ? ' on' : ''));
+    o.appendChild(mk('span', 'e', e)); var d = mk('div'); d.appendChild(mk('b', null, title)); d.appendChild(mk('span', null, sub)); o.appendChild(d);
+    o.onclick = function(){ clearInterval(t); ls(CH, ch); boot(rec); };
+    return o;
+  }
+  list.appendChild(opt(c, 'stable', '🧈', 'ButterOS ' + c.v, 'The normal version everyone has'));
+  list.appendChild(opt(b, 'beta', '🧪', 'ButterOS ' + b.v + ' beta', b.title ? 'Dev build: ' + b.title : 'Dev build, not announced yet'));
+  el.body.appendChild(list);
+  var lab = mk('label', 'bi-chk'), cb = mk('input'); cb.type = 'checkbox'; lab.appendChild(cb); lab.appendChild(mk('span', null, 'Don’t ask again (change it in the Update log)'));
+  cb.onchange = function(){ ls(ASK, cb.checked ? '0' : '1'); };
+  el.body.appendChild(lab);
+  var cd = mk('p', 'bi-fine'); el.body.appendChild(cd);
+  function tick(){ cd.textContent = 'Opening ' + (want === 'beta' ? 'the beta' : 'ButterOS ' + c.v) + ' in ' + left + '…'; if (left-- <= 0){ clearInterval(t); boot(want === 'beta' ? b : c); } }
+  btns([]); tick(); t = setInterval(tick, 1000);
+  el.root.addEventListener('pointerdown', function(){ clearInterval(t); cd.textContent = ''; }, { once:true });
+}
+function start(skipAsk){
+  var c = state.cur, b = state.bcur;
+  if (!c){ install(); return; }
+  if (!skipAsk && hasBeta() && newer(b, c) && API.askAtStart()){ chooser(); return; }
+  boot(pick(c, b));
+}
 function menu(note, cls){
-  $('bi-sub').textContent = 'Installer menu';
-  var c = state.cur;
-  ui(note || (c ? 'ButterOS ' + c.v + ' is installed' + (c.local ? ' (from a file)' : '') + '.' : 'ButterOS isn’t installed yet.'), cls);
+  shell('Installer menu');
+  var c = state.cur, b = state.bcur;
+  ui(note || (c ? 'ButterOS ' + c.v + ' is installed' + (c.local ? ' (from a file)' : '') + (hasBeta() && b ? ', and beta ' + b.v : '') + '.' : 'ButterOS isn’t installed yet.'), cls);
   bar(null); fine(srcLine());
   var L = [];
-  if (c) L.push({ t:'Start ButterOS ' + c.v, main:true, fn:function(){ boot(c); } });
+  if (c) L.push({ t:'Start ButterOS ' + c.v, main:true, fn:function(){ ls(CH, 'stable'); boot(c); } });
+  if (c && hasBeta() && newer(b, c)) L.push({ t:'Start beta ' + b.v, fn:function(){ ls(CH, 'beta'); boot(b); } });
   L.push({ t:c ? 'Check for updates' : 'Install ButterOS', main:!c, fn:function(){
     if (!c){ install(); return; }
     ui('Checking GitHub…'); bar(0);
-    API.check(function(p){ bar(p); }).then(function(r){
-      if (r.status === 'ready') return get('next').then(function(n){ return put('prev', state.cur).then(function(){ return put('cur', n); }).then(function(){ return del('next'); }).then(function(){ state.prev = state.cur; state.cur = n; state.next = null; menu('ButterOS ' + n.v + ' is installed.', 'bi-good'); }); });
-      menu(r.status === 'current' ? 'You have the newest ButterOS (' + c.v + ').' : r.msg, r.status === 'current' ? 'bi-good' : 'bi-bad');
-    });
+    var before = [state.cur && state.cur.v, state.bcur && state.bcur.v];
+    API.check(function(p){ bar(p); }).then(function(r){ return promote().then(function(){
+      var got = [];
+      if (state.cur && state.cur.v !== before[0]) got.push('ButterOS ' + state.cur.v);
+      if (state.bcur && state.bcur.v !== before[1]) got.push('beta ' + state.bcur.v);
+      menu(r.status === 'error' ? r.msg : got.length ? 'Installed ' + got.join(' and ') + '.' : 'You have the newest ButterOS.' + (r.note ? ' (' + r.note + ')' : ''), r.status === 'error' ? 'bi-bad' : 'bi-good');
+    }); });
   } });
   if (state.prev && c) L.push({ t:'Go back to ' + state.prev.v, fn:function(){ API.rollback(); } });
   if (c) L.push({ t:'Reinstall the newest', fn:install });
   L.push({ t:'Use a ButterOS file', fn:fromFile });
   btns(L);
+  // betas
+  var sec = mk('div', 'bi-sec'); el.body.appendChild(sec);
+  if (hasBeta()){
+    sec.appendChild(mk('b', null, '🧪 Betas: you have access' + (betaGet().via === 'owner' ? ' (owner)' : '')));
+    sec.appendChild(mk('p', 'bi-fine', 'Betas are updates that aren’t announced yet. ' + (channel() === 'beta' ? 'You get them when they’re out.' : 'You’re on the normal version right now.')));
+    btns([{ t:channel() === 'beta' ? 'Use the normal version' : 'Get betas', fn:function(){ API.setChannel(channel() === 'beta' ? 'stable' : 'beta'); menu(channel() === 'beta' ? 'You’ll get betas. Press Check for updates to get the newest one.' : 'You’re back on the normal version.', 'bi-good'); } },
+      { t:API.askAtStart() ? 'Stop asking which one to open' : 'Ask which one to open', fn:function(){ API.askAtStart(!API.askAtStart()); menu(); } }], sec.appendChild(mk('div', 'bi-btns')));
+  } else {
+    sec.appendChild(mk('b', null, '🧪 Owner? Unlock betas'));
+    var pw = mk('input', 'bi-in'); pw.type = 'password'; pw.placeholder = 'Owner key'; pw.autocomplete = 'off'; sec.appendChild(pw);
+    var out = mk('p', 'bi-fine'); out.style.marginTop = '0';
+    btns([{ t:'Unlock betas', fn:function(){
+      if (!pw.value) return;
+      out.textContent = 'Checking…';
+      betaFromPassword(pw.value).then(function(ok){ pw.value = ''; if (ok){ ls(CH, 'beta'); menu('Betas unlocked. Press Check for updates to get the newest beta.', 'bi-good'); } else { out.textContent = 'That isn’t the owner key.'; out.className = 'bi-fine bi-bad'; } });
+    } }], sec.appendChild(mk('div', 'bi-btns')));
+    sec.appendChild(out);
+    sec.appendChild(mk('p', 'bi-fine', 'Not an owner? An owner can give you beta access from Control Center → Betas.'));
+  }
 }
 function recovery(){
   menu('ButterOS ' + state.cur.v + ' didn’t finish starting the last two times. You can try again, go back to the version before, or reinstall.', 'bi-bad');
-  $('bi-sub').textContent = 'Something went wrong';
+  el.sub.textContent = 'Something went wrong';
 }
 
 /* ---------- start ---------- */
-function main(){
-  var wantMenu = false; try { wantMenu = sessionStorage.getItem('bosLaunchMenu') === '1'; sessionStorage.removeItem('bosLaunchMenu'); } catch(e){}
-  Promise.all([get('cur'), get('prev'), get('next')]).then(function(r){
-    state.cur = r[0] || null; state.prev = r[1] || null; state.next = r[2] || null;
-    // an update that finished downloading last time is installed now, before ButterOS starts
-    if (state.next && state.next.html && (!state.cur || verCmp(state.next.v, state.cur.v) > 0)){
-      var n = state.next;
-      return (state.cur ? put('prev', state.cur) : Promise.resolve()).then(function(){ return put('cur', n); }).then(function(){ return del('next'); })
-        .then(function(){ state.prev = state.cur || state.prev; state.cur = n; state.next = null; });
-    }
-    if (state.next){ state.next = null; return del('next'); }
-  }).then(function(){
-    var flag = null; try { flag = JSON.parse(localStorage.getItem(FLAG) || 'null'); } catch(e){}
-    if (wantMenu){ menu(); return; }
-    if (state.cur && flag && flag.v === state.cur.v && flag.n >= 2 && verCmp(state.cur.v, '7.79') >= 0){ recovery(); return; }
-    if (state.cur){ boot(state.cur); return; }
-    install();
-  }).catch(function(){
-    ui('This browser won’t let ButterOS save itself (storage is blocked or full). Ask the owner for the ButterOS.html file instead.', 'bi-bad');
+var wantMenu = false; try { wantMenu = sessionStorage.getItem('bosLaunchMenu') === '1'; sessionStorage.removeItem('bosLaunchMenu'); } catch(e){}
+Promise.all([get('cur'), get('prev'), get('next'), get('bcur'), get('bnext')]).then(function(r){
+  state.cur = r[0] || null; state.prev = r[1] || null; state.next = r[2] || null; state.bcur = r[3] || null; state.bnext = r[4] || null;
+  if (!hasBeta() && (state.bcur || state.bnext)){ state.bcur = state.bnext = null; return del('bcur').then(function(){ return del('bnext'); }); }
+  return promote();
+}).then(function(){
+  var flag = null; try { flag = JSON.parse(ls(FLAG) || 'null'); } catch(e){}
+  if (wantMenu){ menu(); return; }
+  if (state.cur && flag && flag.n >= 2 && verCmp(flag.v, '7.79') >= 0){
+    if (flag.ch === 'beta'){ ls(CH, 'stable'); ls(FLAG, null); menu('The beta (' + flag.v + ') didn’t finish starting twice, so you’re back on the normal version.', 'bi-bad'); return; }
+    if (flag.v === state.cur.v){ recovery(); return; }
+  }
+  start(false);
+}).catch(function(e){
+  shell('Installer');
+  ui('This browser won’t let ButterOS save itself (storage is blocked or full). Ask the owner for the ButterOS.html file instead.', 'bi-bad');
+  if (BOOT && BOOT.from) btns([{ t:'Repair the installer', main:true, fn:BOOT.repair }]);
+});
+/*CORE-END*/
+}
+
+/* ---------- start: a newer installer core saved by ButterOS runs if there is one ---------- */
+var BOOT = { builtin:LVER, from:0, repair:function(){ return idb('delete', 'core').then(function(){ location.reload(); }); } };
+function idb(mode, k){
+  return new Promise(function(res){
+    try {
+      var r = indexedDB.open('butteros-app', 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('app'); };
+      r.onsuccess = function(){ try { var t = r.result.transaction('app', mode === 'get' ? 'readonly' : 'readwrite'), s = t.objectStore('app'), q = mode === 'get' ? s.get(k) : s.delete(k); q.onsuccess = function(){ res(q.result || null); }; q.onerror = function(){ res(null); }; } catch(e){ res(null); } };
+      r.onerror = function(){ res(null); };
+    } catch(e){ res(null); }
   });
 }
-main();
+idb('get', 'core').then(function(c){
+  if (c && c.lver > LVER && typeof c.js === 'string'){
+    try { BOOT.from = c.lver; (new Function('SRC', 'PUB', 'BKC', 'LVER', 'BOOT', c.js))(SRC, PUB, BKC, c.lver, BOOT); return; }
+    catch(e){ BOOT.from = 0; idb('delete', 'core'); }
+  }
+  core(SRC, PUB, BKC, LVER, BOOT);
+});
 })();
 </script>
 </body>
