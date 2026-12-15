@@ -1,21 +1,18 @@
 {
   "app": "ButterOS",
   "channel": "beta",
-  "v": "7.81",
+  "v": "7.82",
   "file": "ButterOS.html.enc",
-  "size": 2876591,
-  "sha256": "adaa9824aa78fa16fee83cb473b3d9e03c887d85120503a4b576b4624761415d",
-  "encSize": 2876607,
-  "iv": "W2oMks5CoZ903dA4",
-  "title": "Staff time-outs & a bigger Dig Deep",
+  "size": 2880219,
+  "sha256": "ebc094518d595cd1c03731070e9f306e0ef91fa282bf662eda7da10f39e1670f",
+  "encSize": 2880235,
+  "iv": "fxPX-MNFTTIvGhEI",
+  "title": "Coming back after a paused tab",
   "notes": [
-    "Owners can now time out helpers and moderators. While it lasts they can’t send messages or use any moderation tools, and only an owner can end it early.",
-    "Control Center → Moderation has a new Staff card: see every helper and moderator, warn them, time them out (10 minutes up to a week, with a reason) or end a timeout.",
-    "You can also do it from chat: ?timeout @name 1h reason (or ?mute). Warnings from owners reach staff as a pop-up too.",
-    "The person who gets timed out gets told right away, with the time it ends and the reason. Helpers can’t undo or shorten an owner’s timeout.",
-    "Dig Deep: 5 new categories — Science, Cars, Brands, Internet and Everyday — with 28 new questions.",
-    "Dig Deep: thousands more rare and ultra-rare answers across the old categories (about 27,700 answers now, up from about 20,300). Some lists were re-sorted so less-guessed answers score more."
+    "Fixed: on Chromebooks, ButterOS sometimes restarted (loading screen, then the desktop) when you clicked back to it. Chrome shuts down tabs you aren’t looking at when memory runs low, then reloads them.",
+    "Now ButterOS notices when that happens: it skips the loading screen and opens the windows you had open again (Control Center even goes back to the same tab). Games have to be opened again.",
+    "Tip for Chromebooks: keep just one ButterOS tab open. Two copies (like the normal file and the installer) use twice the memory."
   ],
-  "at": "2026-12-15T20:41:12.096Z",
-  "sig": "mmCkF1Bkixn2x9dZlTyO5lTLvTAG30_Z1NKz6zfY_5qvX-gm9UKkcSkZrA_3QCX6hincc2k909xqsHSjNzcJYQ"
+  "at": "2026-12-15T21:22:36.266Z",
+  "sig": "nbqDw-wbFkAdxi_zK-kg7444x9iqaiiLmTVdkNJTCpi-9dCztZQ7mAeFkQKlHs06A3zc6H7_k0hidpk24ddocA"
 }
