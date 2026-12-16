@@ -1,21 +1,21 @@
 {
   "app": "ButterOS",
   "channel": "beta",
-  "v": "7.83",
+  "v": "7.84",
   "file": "ButterOS.html.enc",
-  "size": 2896732,
-  "sha256": "b7ae53a9acc745362ad4c593b9736f3f87e69ebe52c061829bcf235ec5eab517",
-  "encSize": 2896748,
-  "iv": "5n6tuDYGw1zON8Li",
-  "title": "Updates when ButterOS opens",
+  "size": 2925917,
+  "sha256": "1ac828efd79c00390db9b3dc1c679f51583cf0c02a0aea91619b798586435fb1",
+  "encSize": 2925933,
+  "iv": "fe26PzitH3r815uV",
+  "title": "Voice channels",
   "notes": [
-    "When ButterOS opens, it checks GitHub for a newer version. If there is one, a pop-up shows what’s new with an Update now button.",
-    "Owners, helpers and moderators can pick Later. Everyone else has to update (if GitHub can’t be reached, ButterOS just opens like normal).",
-    "The normal ButterOS.html can update itself now, no installer needed: Update now downloads the new version, checks the owner’s signature, saves it in the browser and restarts.",
-    "After that, opening this ButterOS.html opens the newest saved version by itself. Your data stays the same.",
-    "With the installer: the check happens a few seconds after ButterOS opens, and people who have to update get a 15-second countdown before it restarts.",
-    "The update lock screen (when an owner requires a newer version) has an Install the update button for everyone now, not just installer users."
+    "New: voice channels in Chat, like Discord. Click Lounge, Gaming or Chill to join and talk. Up to 8 people per channel.",
+    "See who’s in each channel and who’s talking (green ring). A bar at the bottom left has Mute, Deafen and Leave, and stays while you use other apps or play games.",
+    "Click someone in voice to change their volume or mute them just for you.",
+    "Owners and helpers have a Staff voice channel and can disconnect people. People who are muted or banned in chat can’t join.",
+    "Owners can turn voice off for players in Moderation → Rooms & groups (or right-click “Voice channels”).",
+    "Nothing is recorded. Computers connect straight to each other, so on some school networks voice may not connect."
   ],
-  "at": "2026-12-16T18:13:54.720Z",
-  "sig": "HqY7sBsUJhtzAeSZ5DDYfmzeIFcsYxspa3kbO92jtiKVFhsFYC63fDFrEYwWg7EpfO3GpKcCz-KljS18T3Pwbg"
+  "at": "2026-12-16T21:44:03.280Z",
+  "sig": "iNSNgsHBlmD4mVqPhx4hYsy808ft8bfnQ3ry02jOyICcpn0MllqakA-luvK0E2pxlvgkFszHcNjo3ekBZ421gA"
 }
