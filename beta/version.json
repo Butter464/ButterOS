@@ -1,18 +1,21 @@
 {
   "app": "ButterOS",
   "channel": "beta",
-  "v": "7.82",
+  "v": "7.83",
   "file": "ButterOS.html.enc",
-  "size": 2880219,
-  "sha256": "ebc094518d595cd1c03731070e9f306e0ef91fa282bf662eda7da10f39e1670f",
-  "encSize": 2880235,
-  "iv": "fxPX-MNFTTIvGhEI",
-  "title": "Coming back after a paused tab",
+  "size": 2896732,
+  "sha256": "b7ae53a9acc745362ad4c593b9736f3f87e69ebe52c061829bcf235ec5eab517",
+  "encSize": 2896748,
+  "iv": "5n6tuDYGw1zON8Li",
+  "title": "Updates when ButterOS opens",
   "notes": [
-    "Fixed: on Chromebooks, ButterOS sometimes restarted (loading screen, then the desktop) when you clicked back to it. Chrome shuts down tabs you aren’t looking at when memory runs low, then reloads them.",
-    "Now ButterOS notices when that happens: it skips the loading screen and opens the windows you had open again (Control Center even goes back to the same tab). Games have to be opened again.",
-    "Tip for Chromebooks: keep just one ButterOS tab open. Two copies (like the normal file and the installer) use twice the memory."
+    "When ButterOS opens, it checks GitHub for a newer version. If there is one, a pop-up shows what’s new with an Update now button.",
+    "Owners, helpers and moderators can pick Later. Everyone else has to update (if GitHub can’t be reached, ButterOS just opens like normal).",
+    "The normal ButterOS.html can update itself now, no installer needed: Update now downloads the new version, checks the owner’s signature, saves it in the browser and restarts.",
+    "After that, opening this ButterOS.html opens the newest saved version by itself. Your data stays the same.",
+    "With the installer: the check happens a few seconds after ButterOS opens, and people who have to update get a 15-second countdown before it restarts.",
+    "The update lock screen (when an owner requires a newer version) has an Install the update button for everyone now, not just installer users."
   ],
-  "at": "2026-12-15T21:22:36.266Z",
-  "sig": "nbqDw-wbFkAdxi_zK-kg7444x9iqaiiLmTVdkNJTCpi-9dCztZQ7mAeFkQKlHs06A3zc6H7_k0hidpk24ddocA"
+  "at": "2026-12-16T18:13:54.720Z",
+  "sig": "HqY7sBsUJhtzAeSZ5DDYfmzeIFcsYxspa3kbO92jtiKVFhsFYC63fDFrEYwWg7EpfO3GpKcCz-KljS18T3Pwbg"
 }
